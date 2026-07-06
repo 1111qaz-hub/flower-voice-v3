@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>花卉英文发音助手</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 10px;
+    }
+    .container {
+      max-width: 500px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      margin-top: 10px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 20px;
+      margin-bottom: 15px;
+      color: #2E86C1;
+    }
+    .search-box {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      outline: none;
+    }
+    .search-box:focus { border-color: #2E86C1; }
+    .item-list {
+      max-height: 58vh;
+      overflow-y: auto;
+      margin-bottom: 15px;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 5px;
+    }
+    .category-row {
+      background: #f0f0f0;
+      color: #666;
+      font-weight: bold;
+      padding: 10px;
+      border-radius: 6px;
+      margin: 5px 0;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cat-speak-btn {
+      background: #aaa;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 4px 12px;
+      font-size: 13px;
+      margin-left: 10px;
+    }
+    .flower-row {
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .flower-chinese {
+      font-weight: 600;
+      font-size: 16px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+    .name-group {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .name-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .name-label {
+      font-size: 14px;
+      color: #2E86C1;
+      font-style: italic;
+    }
+    .speak-btn {
+      background: #2E86C1;
+      color: white;
+      border: none;
+      border-radius: 15px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .no-name {
+      color: #aaa;
+      font-style: italic;
+      font-size: 13px;
+    }
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #999;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🌸 花卉英文发音助手</h1>
+  <input type="text" class="search-box" id="searchBox" placeholder="搜索中文、学名或英文名...">
+  <div class="item-list" id="itemList"></div>
+  <div class="footer">点击 🔊 按钮朗读对应的名字 · 支持学名和英文名</div>
+</div>
+
+<script>
+// ---------- 完整数据（制表符分隔） ----------
+const RAW_DATA = `学名	英文名	中文名
+Ornamental Plants 		观赏植物
+Cycas revoluta	Sago Palm	苏铁
+Chrysalidocarpus lutescens	Areca palm	散尾葵
+Bougainvillea spectabilis		三角梅
+Zamioculcas zamiifolia 	Zanzibar Gem	金钱树
+Dracaena sanderiana	Lucky bamboo	富贵竹
+Rhapis excelsa	Lady Palm	大叶棕
+Rhapis multifida	Finger Palm	金山棕
+Strelitzia reginae	Bird of Paradise	天堂鸟
+Ravenala madagascariensis	Traveller's Tree	旅人焦
+Camellia japonica		茶花
+Zamia furfuracea	Cardboard Palm	墨西哥苏铁
+Yucca elephantipes	Spineless Yucca	荷兰铁
+Yucca filamentosa	Adam's needle	丝兰
+Loropetalum chinense	Chinese fringe flower	红继木
+Dracaena draco	Dragon Tree	龙血树
+Pachira aquatica	Money Tree	发财树
+Adenium obesum		沙漠玫瑰
+Araucaria cunninghamii	Hoop Pine	南洋杉
+Podocarpus macrophyllus	Yew Pine	罗汉松
+Citrus		年桔
+Murraya paniculata	Orange Jasmine	九里香
+Allamanda cathartica	Golden Trumpet	黄蝉
+Aglaia odorata	Chinese Perfume Plant	米兰
+Michelia figo	Banana Shrub	含笑
+Jasminum sambac	Arabian Jasmine	茉莉
+Zanthoxylum Odorum		胡椒木
+Hymenocallis	Spider Lily	蜘蛛兰
+Crinum asiaticum	Poison Bulb	文殊兰
+Jungle Flame	Ixora chinensis	龙船花
+Juniperus chinensis	Chinese Juniper	龙柏
+
+Philodendron selloum		春羽
+Stephanotis floribunda	Madagascar jasmine	非洲茉莉
+Epipremnum aureum	Pothos	绿萝
+Polyscias guilfoylei	Geranium Aralia	福禄桐
+Dracaena reflexa	Song of India	百合竹
+Dracaena marginata	Madagascar Dragon Tree	千年木
+Cinnamomum cassia	Cassia	肉桂
+Furcraea foetida	Mauritius hemp	万年麻
+Sansevieria trifasciata	Snake Plant	虎皮兰
+Nolina recurvata	Ponytail Palm	酒瓶兰
+Schefflera actinophylla	Umbrella Tree	鸭脚木
+Plumeria	Frangipani	鸡蛋花
+Agave sisalana	Sisal	剑麻
+Agave americana	Century Plant	龙舌兰
+Rosa chinensis	China Rose	月季
+Melaleuca bracteata	River Tea Tree	黄金香柳
+Guzmania		凤梨
+Heteropanax fragrans 		幌伞枫
+
+Ficus 		榕树
+Ficus Bonsai		榕树盆景
+Ficus Cage		榕树笼子
+Ficus Steps 		榕树层形
+Ficus Cone		榕树塔形
+Ficus Ginseng		人参榕
+Ficus Umbrella		榕树伞形
+Ficus benjamina		垂榕
+Ficus nitida 	Indian Laurel Fig	小叶榕
+Ficus altissima		高山榕
+Ficus elastica 	Rubber Fig	橡胶榕
+Ficus religiosa	Sacred Fig, Bo Tree	菩提树
+Ficus longifolia	Long Leaf Fig	柳叶榕
+Ficus lyrata	Fiddle Leaf Fig	琴叶榕
+
+
+ Bonsai 		盆景
+Bougainvillea Spectabilis		三角梅
+Loropetalum chinense	Chinese fringe flower	红继木
+Cycas revoluta 		苏铁
+Carmona microphylla	Fukien tea	福建茶
+Pinus parviflora	Japanese White Pine	五针松
+Podocarpus macrophyllus	Yew Pine	罗汉松
+Pinus thunbergii	Black Pine	黑松
+Zanthoxylum Odorum		胡椒木
+Ulmus pumila	Siberian Elm	榆树
+Araucaria heterophylla	Norfolk Island Pine	澳洲杉
+Portulacaria afra	Elephant Bush	金枝玉叶
+Gypsophila elegans	Annual Baby's Breath	满天星
+Syzygium buxifolium	Box-leaved Syzygium	赤楠
+Lagerstroemia indica	Crape myrtle	小叶紫薇
+Murraya paniculata	Orange Jessamine	九里香
+Serissa foetida		六月雪
+
+
+
+
+
+
+
+Palms 		棕榈树
+Phoenix roebelenii	Pygmy Date Palm	针葵
+Livistona chinensis	Chinese Fan Palm	蒲葵
+Hyophorbe lagenicaulis	Bottle Palm	酒瓶椰子
+Wodyetia bifurcata	Foxtail Palm	狐尾椰子
+Caryota mitis	Fishtail Palm	鱼尾葵
+Roystonea regia	Royal Palm	大王椰子
+Ravenea rivularis	Majesty Palm	国王椰子
+Syagrus romanzoffiana	Queen Palm	皇后葵
+Archontophoenix alexandrae	Alexander Palm	假槟榔
+Washingtonia robusta	Washington Palm	老人葵
+Phoenix sylvestris	Silver Date Palm	银海枣
+Neodypsis decaryi	Triangle Palm	三角椰子
+Phoenix canariensis	Canary Island Date Palm	加拿列海枣
+Butia capitata	Pindo Palm	布迪椰子
+Trachycarpus fortunei 		山棕
+Cocos nucifera	Coconut Palm	海南椰子
+
+
+Tropical Trees		 热带树
+Bauhinia blakeana	Hong Kong Orchid Tree	红花紫荆
+Lagerstroemia speciosa	Queen's Crape-myrtle	大叶紫薇
+Cassia surattensis	Sunshine Tree	黄花槐
+Cassia fistula	Golden shower senna	腊肠树
+Cassia siamea	Kassod Tree	铁刀木
+Cassia javanica 		红花决明
+Chorisia speciosa	Silk Floss Tree	美人树
+Bombax ceiba	Red Silk Cotton Tree	木棉
+Mangifera indica	Mango Tree	芒果
+Delonix regia	Royal Poinciana	凤凰木
+Jacaranda mimosifolia		蓝花楹
+Hibiscus tiliaceus	Sea Hibiscus	黄槿
+Spathodea campanulata	African Tulip Tree	火焰木
+Terminalia mantaly		小叶榄仁
+Callistemon viminalis	Weeping Bottlebrush	红千层
+Tabebuia chrysantha 		黄花风铃木
+Tabebuia rosea	Pink Trumpet Tree	红花风铃木
+Pandanus utilis	Screw Pine	红刺林投
+Erythrina crista-galli	Cockspur Coral Tree	鸡冠刺桐
+Podocarpus macrophyllus 		罗汉松
+Plumeria rubra		鸡蛋花
+Grevillea robusta	Silk Oak	银桦
+Brachychiton 		佛肚树
+Araucaria cunninghamia		南洋杉
+Cinnamomum camphora	Camphor Tree	香樟
+Michelia alba		白兰
+
+
+Cold Hardy Trees	Cold Hardy Trees	耐寒树
+Lagerstroemia indica	Crape myrtle	小叶紫薇
+Cercis chinensis	Chinese Redbud	紫荆
+Aesculus chinensis	Horse Chestnuts	七叶树
+Ligustrum lucidum	Glossy Privet	大叶女贞
+Albizia julibrissin	Silk Tree, Mimosa	合欢
+Ginkgo biloba		银杏
+Hibiscus syriacus	Rose of Sharon	木槿
+Prunus serrulata	Japanese Cherry	樱花
+Prunus cerasifera	Cherry Plum	红叶李
+Magnolia soulangeana	Saucer Magnolia	二乔玉兰
+Magnolia liliiflora 		红玉兰
+Magnolia denudata	Yulan Magnolia	白玉兰
+Magnolia grandiflora	Southern Magnolia	广玉兰
+Acer palmatum	Japanese Maple	红枫
+Sophora japonica	Chinese Scholar Tree	槐树
+Melia azedarach	China berry	苦楝
+Liriodendron chinense	Chinese Tulip Tree	马褂木
+Catalpa bungei		楸树
+Koelreuteria paniculata	Goldenrain Tree	栾树
+Firmiana simplex	Chinese Parasol Tree	青桐
+Platanus orientalis	London Plane	法国梧桐
+Cinnamomum camphora	Camphor Tree	香樟
+Osmanthus fragrans	Sweet Olive	桂花
+Chaenomeles speciosa	Japanese Quince	贴梗海棠
+Malus micromalus 		西府海棠
+
+
+Cactus	Cactus	仙人掌类
+Echinocactus grusonii	Golden Barrel	金琥
+Melocactus	Melon Cactus	层云
+Ferocactus horridus		巨鹫玉
+Pachypodium geayi	Madagascar Palm	非洲霸王树
+Cacti 		品种球
+Euphorbia trigona	African Milk Tree	巴西龙骨
+
+
+Bamboo	Bamboo	竹子
+Bambusa ventricosa	Buddha's Belly Bamboo	佛肚竹
+Bambusa vulgaris	Common Bamboo	黄金间碧玉竹
+Bambusa multiplex 		琴丝竹
+Phyllostachys nigra	Black Bamboo	紫竹
+Phyllostachys aurea	Golden Bamboo	罗汉竹
+Bambusa textiles	Weaver's Bamboo	青皮竹
+
+
+Gardenings		园艺产品
+Pot 		花盆
+Stone 		石头
+Artificial Flower		仿真花
+Bamboo stick		竹竿
+Wooden stick 		木棍
+Koi 		锦鲤
+
+
+Fruit Trees	Fruit Trees	水果树
+
+Mangifera indica	Mango	芒果
+Litchi chinensis	Lichee	荔枝
+Dimocarpus longana	Longan	龙眼
+Eriobotrya japonica	Loquat	枇杷
+Zizyphus mauritiana	Indian Jujube	台湾大青枣
+Vitis vinifera	Grape Vine	葡萄
+Syzygium samarangense	Wax Apple	莲雾
+Prunus persica	Peach	水蜜桃
+Clausena lansium	Wampee	黄皮
+Averrhoa carambola	Starfruit	杨桃
+Hylocereus undatus	Red Pitaya	火龙果
+Psidium guajava	Apple Guava	番石榴
+Synsepalum dulcificum	Miracle Fruit	神秘果
+Jabuticaba		嘉宝果
+Artocarpus heterophyllus	Jack Fruit	菠萝蜜
+Citrus grandis	Pomelo	柚子
+Citrus limonum	Lemon	柠檬
+Citrus sinensis	Sweet Orange	橙子
+Ficus carica	Common Fig	无花果
+Manilkara zapota	Sapodilla	人心果
+Myrica rubra	Red Bayberry	杨梅
+Passiflora edulis	Passion Fruit	鸡蛋果
+Punica granatum	Pomegranate	石榴
+Syzygium jambos	Rose Apple	水蒲桃`;
+
+// 分类英文名集合（用于识别分类标题）
+const CATEGORIES_EN = new Set([
+  'Ornamental Plants', 'Ficus', 'Bonsai', 'Palms', 'Tropical Trees',
+  'Cold Hardy Trees', 'Cactus', 'Bamboo', 'Gardenings', 'Fruit Trees'
+]);
+
+// 解析数据
+const items = [];
+const lines = RAW_DATA.split('\n').slice(1); // 跳过表头
+lines.forEach(line => {
+  const trimmed = line.trim();
+  if (!trimmed) return;
+  // 用制表符分割，但数据中可能有多余空格
+  const parts = trimmed.split('\t');
+  if (parts.length < 3) return;
+
+  const scientific = parts[0].trim();
+  const english = parts[1].trim();
+  const chinese = parts[2].trim();
+
+  if (!chinese) return; // 如果没有中文名则跳过
+
+  const isCat = english !== '' && CATEGORIES_EN.has(english) && scientific === '';
+
+  items.push({
+    chinese,
+    scientific: scientific || '',
+    english: english || '',
+    isCat
+  });
+});
+
+// ---------- 语音功能 ----------
+function speakText(text) {
+  if (!text) return;
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.9;
+    const voices = speechSynthesis.getVoices();
+    const enVoice = voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
+    if (enVoice) utterance.voice = enVoice;
+    speechSynthesis.speak(utterance);
+  }
+}
+
+// ---------- 渲染列表 ----------
+const itemList = document.getElementById('itemList');
+const searchBox = document.getElementById('searchBox');
+
+function renderList(filterText = '') {
+  itemList.innerHTML = '';
+  const lowerFilter = filterText.toLowerCase();
+
+  items.forEach(item => {
+    const { chinese, scientific, english, isCat } = item;
+
+    // 搜索过滤
+    if (lowerFilter) {
+      const match = chinese.toLowerCase().includes(lowerFilter) ||
+                    scientific.toLowerCase().includes(lowerFilter) ||
+                    english.toLowerCase().includes(lowerFilter);
+      if (!match) return;
+    }
+
+    if (isCat) {
+      // 分类标题行
+      const catDiv = document.createElement('div');
+      catDiv.className = 'category-row';
+      catDiv.innerHTML = `📁 ${chinese} <span style="font-weight:normal;font-size:13px;">(${english})</span>`;
+      if (english) {
+        const btn = document.createElement('button');
+        btn.className = 'cat-speak-btn';
+        btn.textContent = '🔊';
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          speakText(english);
+        };
+        catDiv.appendChild(btn);
+      }
+      itemList.appendChild(catDiv);
+    } else {
+      // 普通花卉条目
+      const row = document.createElement('div');
+      row.className = 'flower-row';
+
+      // 中文名
+      const chineseDiv = document.createElement('div');
+      chineseDiv.className = 'flower-chinese';
+      chineseDiv.textContent = chinese;
+      row.appendChild(chineseDiv);
+
+      // 名字组
+      const nameGroup = document.createElement('div');
+      nameGroup.className = 'name-group';
+
+      // 判断显示名字
+      const hasScientific = scientific.length > 0;
+      const hasEnglish = english.length > 0;
+
+      if (!hasScientific && !hasEnglish) {
+        const noName = document.createElement('span');
+        noName.className = 'no-name';
+        noName.textContent = '(暂无英文/学名)';
+        nameGroup.appendChild(noName);
+      } else {
+        // 有学名就显示
+        if (hasScientific) {
+          const sciSpan = document.createElement('span');
+          sciSpan.className = 'name-label';
+          sciSpan.textContent = scientific;
+          const btn = document.createElement('button');
+          btn.className = 'speak-btn';
+          btn.textContent = '🔊';
+          btn.onclick = () => speakText(scientific);
+          const nameItem = document.createElement('span');
+          nameItem.className = 'name-item';
+          nameItem.appendChild(sciSpan);
+          nameItem.appendChild(btn);
+          nameGroup.appendChild(nameItem);
+        }
+        // 有英文名就显示（如果学名也存在，加分隔）
+        if (hasEnglish) {
+          if (hasScientific) {
+            const sep = document.createElement('span');
+            sep.style.color = '#ccc';
+            sep.textContent = '|';
+            nameGroup.appendChild(sep);
+          }
+          const engSpan = document.createElement('span');
+          engSpan.className = 'name-label';
+          engSpan.textContent = english;
+          const btn = document.createElement('button');
+          btn.className = 'speak-btn';
+          btn.textContent = '🔊';
+          btn.onclick = () => speakText(english);
+          const nameItem = document.createElement('span');
+          nameItem.className = 'name-item';
+          nameItem.appendChild(engSpan);
+          nameItem.appendChild(btn);
+          nameGroup.appendChild(nameItem);
+        }
+      }
+
+      row.appendChild(nameGroup);
+      itemList.appendChild(row);
+    }
+  });
+}
+
+// 搜索事件
+searchBox.addEventListener('input', (e) => {
+  renderList(e.target.value);
+});
+
+// 初始加载
+renderList();
+window.speechSynthesis.onvoiceschanged = () => {};
+</script>
+</body>
+</html>
